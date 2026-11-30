@@ -13,17 +13,23 @@ const items = [
   ['gsc-icon-512', 'assets/icon-512.png', true],
 ];
 const quoted = (value) => "'" + String(value).replaceAll("'", "''") + "'";
+// D1 rejects single SQL statements over ~100 KB (SQLITE_TOOBIG), and the
+// frontend alone is larger than that, so each asset is written in chunks.
+const CHUNK = 30000;
 const statements = [
   '-- Generated from public assets only. Contains no user or financial records.',
   '-- Load this after applying database/schema.sql to a NEW EMPTY D1 database.',
-  ...items.map(([name, filename, isBinary]) => {
-    const bytes = readFileSync(join(root, filename));
-    const data = isBinary ? bytes.toString('base64') : bytes.toString('utf8');
-    return 'INSERT INTO app_assets(name,content) VALUES('
-      + quoted(name) + ',' + quoted(data)
-      + ') ON CONFLICT(name) DO UPDATE SET content=excluded.content;';
-  }),
 ];
+for (const [name, filename, isBinary] of items) {
+  const bytes = readFileSync(join(root, filename));
+  const data = isBinary ? bytes.toString('base64') : bytes.toString('utf8');
+  statements.push('INSERT INTO app_assets(name,content) VALUES(' + quoted(name)
+    + ",'') ON CONFLICT(name) DO UPDATE SET content='';");
+  for (let i = 0; i < data.length; i += CHUNK) {
+    statements.push('UPDATE app_assets SET content=content||' + quoted(data.slice(i, i + CHUNK))
+      + ' WHERE name=' + quoted(name) + ';');
+  }
+}
 mkdirSync(destination, { recursive: true });
 writeFileSync(join(destination, 'seed-assets.sql'), statements.join('\n\n') + '\n', { mode: 0o600 });
 console.log('Created generated/seed-assets.sql (public UI and icons only).');
