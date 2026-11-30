@@ -149,7 +149,7 @@ let b=await read(req),email=tx(b.email).toLowerCase(),name=tx(b.name,80),pw=Stri
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!name||pw.length<12||pw.length>200)return E('Use a valid email, name and password of at least 12 characters');
 if(await one(d,'SELECT id FROM users WHERE email=?',email))return E('Email already registered',409);
 let n=await one(d,'SELECT COUNT(*) n FROM users'),v=null;
-if(!n.n){let key=await one(d,"SELECT value FROM app_settings WHERE key='setup_token'");if(!eq(String(b.setupKey||'').toUpperCase(),key?.value||''))return E('Setup key invalid',403);}
+if(!n.n){let key=await one(d,"SELECT value FROM app_settings WHERE key='setup_token'"),given=String(b.setupKey||'').trim().toUpperCase();if(!key?.value||!given||!eq(given,key.value))return E('Setup key invalid',403);}
 else{let t=String(b.inviteToken||'');v=t?await one(d,'SELECT * FROM invitations WHERE token_hash=? AND accepted_at IS NULL AND expires_at>?',await H(t),iso()):null;if(!v||v.email.toLowerCase()!==email)return E('Invitation required for this address',403);}
 let sid=id(),salt=rnd();await Q(d,'INSERT INTO users(id,email,name,salt,password_hash) VALUES(?,?,?,?,?)',sid,email,name,salt,await P(pw,salt)).run();
 if(!n.n){let gid=id();await d.batch([Q(d,'INSERT INTO groups(id,name,description,icon,color,visibility,currency,created_by) VALUES(?,?,?,?,?,?,?,?)',gid,'Mercy Ministry','Care, support and accountable giving','heart','#164b3d','private','TND',sid),Q(d,'INSERT INTO memberships(group_id,user_id,role) VALUES(?,?,?)',gid,sid,'owner'),audit(d,gid,sid,'group.created','group',gid,{name:'Mercy Ministry'}),Q(d,"DELETE FROM app_settings WHERE key='setup_token'")]);}
@@ -298,8 +298,8 @@ let x=tx(b.id,80),status=tx(b.status,20),e=await one(d,'SELECT * FROM expenses W
 if(!((e.status==='pending'&&['approved','rejected'].includes(status))||(e.status==='approved'&&status==='paid')))return E('Invalid approval transition');
 if(status==='approved'&&e.created_by===user.id&&!await acl(d,user.id,e.group_id,'owner'))return E('Cannot approve your own expense',403);
 let batch=[Q(d,"UPDATE expenses SET status=?,approved_by=CASE WHEN ?='approved' THEN ? ELSE approved_by END,approved_at=CASE WHEN ?='approved' THEN CURRENT_TIMESTAMP ELSE approved_at END,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=?",status,status,user.id,status,x,e.status),audit(d,e.group_id,user.id,'expense.'+status,'expense',x,{from:e.status,selfApproval:e.created_by===user.id})];
-if(status==='paid'&&e.reference.startsWith('request:'))batch.push(Q(d,"UPDATE requests SET status='funded' WHERE id=? AND status='approved'",e.reference.slice(8)));
-if(status==='paid'&&e.reference.startsWith('commitment:')){let parts=e.reference.split(':'),c=await one(d,'SELECT * FROM commitments WHERE id=?',parts[1]);if(c&&c.next_due===parts[2]){let next=advance(c.next_due,c.frequency);batch.push(Q(d,'UPDATE commitments SET next_due=?,active=? WHERE id=?',next||c.next_due,next?1:0,c.id));}}
+if(status==='paid'&&e.reference.startsWith('request:'))batch.push(Q(d,"UPDATE requests SET status='funded' WHERE id=? AND group_id=? AND status='approved'",e.reference.slice(8),e.group_id));
+if(status==='paid'&&e.reference.startsWith('commitment:')){let parts=e.reference.split(':'),c=await one(d,'SELECT * FROM commitments WHERE id=? AND group_id=?',parts[1],e.group_id);if(c&&c.next_due===parts[2]){let next=advance(c.next_due,c.frequency);batch.push(Q(d,'UPDATE commitments SET next_due=?,active=? WHERE id=? AND group_id=?',next||c.next_due,next?1:0,c.id,e.group_id));}}
 
 if(status==='paid'){
  const availableAccounts=await many(d,'SELECT id FROM treasury_accounts WHERE group_id=? AND active=1',e.group_id);
@@ -335,5 +335,5 @@ let c=await one(d,'SELECT * FROM commitments WHERE id=?',tx(b.id,80));if(!c||!aw
 await d.batch([Q(d,'UPDATE commitments SET active=0 WHERE id=?',c.id),audit(d,c.group_id,user.id,'commitment.stopped','commitment',c.id)]);return R({ok:true});
 }
 return E('Unknown action',404);
-}catch(e){console.log(JSON.stringify({path:p,error:String(e)}));return E('Unable to complete request',500);}
+}catch(e){const msg=String(e);if(msg.includes('Insufficient treasury balance'))return E('Insufficient treasury balance',409);if(msg.includes('Treasury account unavailable'))return E('Treasury account unavailable',409);console.log(JSON.stringify({path:p,error:msg}));return E('Unable to complete request',500);}
 }};
