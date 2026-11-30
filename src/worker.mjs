@@ -3,7 +3,7 @@ function gscCreatePdf(report){
 const W=595,H=842,ML=45,RIGHT=550,MAXY=777;
  const lang=report.lang==='fr'?'fr':'en';
  const tr=(en,fr)=>lang==='fr'?fr:en;
- const dark='#153d32',green='#297752',pale='#eaf1ea',ink='#23392e',muted='#6c8073',line='#dde6dd',white='#ffffff',amber='#a77735';
+ const dark='#14263e',green='#284b78',pale='#f2efe9',ink='#172b45',muted='#6c7580',line='#e7e3dc',white='#ffffff',amber='#a77735';
  const colors=(hex)=>{let h=hex.replace('#','');return [0,2,4].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(' ');};
  const rgb=(hex,stroke=false)=>colors(hex)+(stroke?' RG':' rg');
  let pages=[],ops=[],pageNo=0,y=0;
@@ -14,7 +14,7 @@ const W=595,H=842,ML=45,RIGHT=550,MAXY=777;
  function shorten(s,max){let v=String(s??'').replace(/\s+/g,' ').trim();return v.length>max?v.slice(0,Math.max(1,max-3))+'...':v;}
  function text(x,top,s,size=10,bold=false,color=ink){cmd(rgb(color)+'\nBT /'+(bold?'F2':'F1')+' '+size+' Tf 1 0 0 1 '+x+' '+(H-top-size)+' Tm ('+safe(s)+') Tj ET');}
  function rightText(x,top,s,size=10,bold=false,color=ink){let width=String(s).length*size*(bold?.54:.49);text(x-width,top,s,size,bold,color);}
- function page(heading){if(ops.length)pages.push(ops.join('\n'));ops=[];pageNo++;rect(0,0,W,88,dark);rect(ML,24,30,30,'#2d7f59');text(ML+5,32,'GSC',10,true,white);text(ML+42,24,'GSC LEDGER',16,true,white);text(ML+42,48,heading,9,false,'#c7ddcf');rightText(RIGHT,34,report.group.currency,10,true,'#cee4d4');rule(ML,800,RIGHT,800,line,.8);text(ML,807,tr('GSC Ledger | Internal report','GSC Ledger | Rapport interne'),8,false,muted);rightText(RIGHT,807,tr('Page ','Page ')+pageNo,8,false,muted);y=115;}
+ function page(heading){if(ops.length)pages.push(ops.join('\n'));ops=[];pageNo++;rect(0,0,W,88,dark);rect(ML,24,30,30,'#B8954A');text(ML+5,32,'GSC',10,true,white);text(ML+42,24,'GSC LEDGER',16,true,white);text(ML+42,48,heading,9,false,'#ddd6c7');rightText(RIGHT,34,report.group.currency,10,true,'#e4ddce');rule(ML,800,RIGHT,800,line,.8);text(ML,807,tr('GSC Ledger | Internal report','GSC Ledger | Rapport interne'),8,false,muted);rightText(RIGHT,807,tr('Page ','Page ')+pageNo,8,false,muted);y=115;}
  function ensure(amount,heading){if(y+amount>MAXY)page(heading||tr('TRANSACTION REGISTER','REGISTRE DES OPERATIONS'));}
  function heading(s){ensure(35);text(ML,y,s,13,true,dark);y+=25;rule(ML,y,RIGHT,y,line,1);y+=15;}
  function metric(x,top,w,label,value){rect(x,top,w,89,pale);text(x+13,top+13,label,9,false,muted);text(x+13,top+39,value,value.length>19?12:value.length>16?14:18,true,dark);}
@@ -48,7 +48,7 @@ const W=595,H=842,ML=45,RIGHT=550,MAXY=777;
  y+=16;
  heading(tr('03   FINANCIAL CONTROL','03   CONTROLE FINANCIER'));
  const controlRows=[[tr('Paid and included in spending','Payees et comptabilisees'),counts.paid,totals.paid],[tr('Approved, payment not confirmed','Approuvees, paiement non confirme'),counts.approved,totals.approved],[tr('Pending approval','En attente de validation'),counts.pending,totals.pending],[tr('Rejected (excluded)','Refusees (exclues)'),counts.rejected,totals.rejected]];
- for(let i=0;i<controlRows.length;i++){ensure(24);if(i%2===0)rect(ML,y,505,23,'#f3f7f2');text(ML+9,y+5,controlRows[i][0],9);rightText(ML+354,y+5,String(controlRows[i][1]),9,true);rightText(RIGHT-9,y+5,money(controlRows[i][2]),9,true);y+=23;}
+ for(let i=0;i<controlRows.length;i++){ensure(24);if(i%2===0)rect(ML,y,505,23,'#f7f5f2');text(ML+9,y+5,controlRows[i][0],9);rightText(ML+354,y+5,String(controlRows[i][1]),9,true);rightText(RIGHT-9,y+5,money(controlRows[i][2]),9,true);y+=23;}
  y+=15;ensure(55);text(ML,y,tr('Accounting note','Note comptable'),10,true,dark);y+=16;
  text(ML,y,tr('Only paid entries contribute to confirmed spending. Other stages are tracked separately.','Seules les depenses payees sont incluses. Les autres statuts sont suivis separement.'),8,false,muted);y+=15;
  text(ML,y,tr('This report is based on recorded entries; it is not a bank reconciliation.','Ce rapport reprend les ecritures saisies; il ne remplace pas un rapprochement bancaire.'),8,false,muted);
@@ -60,7 +60,7 @@ const W=595,H=842,ML=45,RIGHT=550,MAXY=777;
  text(ML,y,tr('Available funds as of ','Fonds disponibles au ')+report.to,10,false,muted);y+=21;
  text(ML,y,money(funds),21,true,dark);y+=34;
  if(!ta.length){text(ML,y,tr('Treasury is not configured for this workspace.','La tresorerie n est pas configuree pour cet espace.'),10,false,muted);y+=27;}
- for(let i=0;i<ta.length;i++){ensure(26,tr('TREASURY POSITION (CONT.)','TRESORERIE (SUITE)'));if(i%2===0)rect(ML,y,505,23,'#f3f7f2');text(ML+8,y+5,shorten(ta[i].name,54),9);rightText(RIGHT-8,y+5,money(ta[i].balance_cents),9,true,dark);y+=23;}
+ for(let i=0;i<ta.length;i++){ensure(26,tr('TREASURY POSITION (CONT.)','TRESORERIE (SUITE)'));if(i%2===0)rect(ML,y,505,23,'#f7f5f2');text(ML+8,y+5,shorten(ta[i].name,54),9);rightText(RIGHT-8,y+5,money(ta[i].balance_cents),9,true,dark);y+=23;}
  y+=15;
  ensure(24);text(ML,y,tr('Balances are based on recorded treasury entries through period end.','Soldes etablis selon les mouvements enregistres jusqu a la fin de periode.'),8,false,muted);
 
@@ -74,7 +74,7 @@ const W=595,H=842,ML=45,RIGHT=550,MAXY=777;
  for(const e of expense){
   const rh=report.privateInfo&&e.beneficiary?47:33;
   if(y+rh>MAXY){page(tr('TRANSACTION REGISTER (CONT.)','REGISTRE DES OPERATIONS (SUITE)'));tableHead();}
-  if(idx%2===0)rect(ML,y,505,rh,'#f3f7f2');
+  if(idx%2===0)rect(ML,y,505,rh,'#f7f5f2');
   text(ML+8,y+7,e.expense_date,8,false,muted);
   text(ML+79,y+5,shorten(e.title,40),9,true,ink);
   text(ML+79,y+19,shorten(e.category,32),7,false,muted);
@@ -126,8 +126,10 @@ const accept=async(d,v,u)=>{let m=await one(d,'SELECT role FROM memberships WHER
 const advance=(v,f)=>{if(f==='once')return null;let d=new Date(v+'T12:00:00Z');if(f==='weekly')d.setUTCDate(d.getUTCDate()+7);else{let day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+(f==='quarterly'?3:1));d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));}return d.toISOString().slice(0,10);};
 export default {async fetch(req,env){
 const d=env.DB,u=new URL(req.url),p=u.pathname;
-if(p==='/'||p==='/index.html'){let x=await one(d,"SELECT content FROM app_assets WHERE name='index'");return new Response(x?.content||'<h1>Mercy Ledger setup</h1>',{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-frame-options':'DENY','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}});}
+if(p==='/'||p==='/index.html'){let x=await one(d,"SELECT content FROM app_assets WHERE name='index'");return new Response(x?.content||'<h1>Mercy Ledger setup</h1>',{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-frame-options':'DENY','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; manifest-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}});}
 
+const BA={'/brand/logo-light.svg':['brand-logo-light','image/svg+xml',0],'/brand/logo-dark.svg':['brand-logo-dark','image/svg+xml',0],'/brand/symbol-gold.svg':['brand-symbol','image/svg+xml',0],'/favicon.svg':['brand-favicon','image/svg+xml',0],'/fonts/manrope.woff2':['font-manrope','font/woff2',1],'/fonts/cinzel.woff2':['font-cinzel','font/woff2',1]}[p];
+if(BA){const a=await one(d,'SELECT content FROM app_assets WHERE name=?',BA[0]);if(!a)return new Response('Not found',{status:404});return new Response(BA[2]?Uint8Array.from(atob(a.content),c=>c.charCodeAt(0)):a.content,{headers:{'content-type':BA[1],'cache-control':'public,max-age=604800','x-content-type-options':'nosniff'}});}
 if(['/app-icon-512.png','/app-icon-192.png','/apple-touch-icon.png','/favicon.ico'].includes(p)){
 const key={'/app-icon-512.png':'gsc-icon-512','/app-icon-192.png':'gsc-icon-192','/apple-touch-icon.png':'gsc-icon-180','/favicon.ico':'gsc-icon-48'}[p];
 const asset=await one(d,'SELECT content FROM app_assets WHERE name=?',key);
@@ -152,7 +154,7 @@ let n=await one(d,'SELECT COUNT(*) n FROM users'),v=null;
 if(!n.n){let key=await one(d,"SELECT value FROM app_settings WHERE key='setup_token'"),given=String(b.setupKey||'').trim().toUpperCase();if(!key?.value||!given||!eq(given,key.value))return E('Setup key invalid',403);}
 else{let t=String(b.inviteToken||'');v=t?await one(d,'SELECT * FROM invitations WHERE token_hash=? AND accepted_at IS NULL AND expires_at>?',await H(t),iso()):null;if(!v||v.email.toLowerCase()!==email)return E('Invitation required for this address',403);}
 let sid=id(),salt=rnd();await Q(d,'INSERT INTO users(id,email,name,salt,password_hash) VALUES(?,?,?,?,?)',sid,email,name,salt,await P(pw,salt)).run();
-if(!n.n){let gid=id();await d.batch([Q(d,'INSERT INTO groups(id,name,description,icon,color,visibility,currency,created_by) VALUES(?,?,?,?,?,?,?,?)',gid,'Mercy Ministry','Care, support and accountable giving','heart','#164b3d','private','TND',sid),Q(d,'INSERT INTO memberships(group_id,user_id,role) VALUES(?,?,?)',gid,sid,'owner'),audit(d,gid,sid,'group.created','group',gid,{name:'Mercy Ministry'}),Q(d,"DELETE FROM app_settings WHERE key='setup_token'")]);}
+if(!n.n){let gid=id();await d.batch([Q(d,'INSERT INTO groups(id,name,description,icon,color,visibility,currency,created_by) VALUES(?,?,?,?,?,?,?,?)',gid,'Mercy Ministry','Care, support and accountable giving','heart','#162d4b','private','TND',sid),Q(d,'INSERT INTO memberships(group_id,user_id,role) VALUES(?,?,?)',gid,sid,'owner'),audit(d,gid,sid,'group.created','group',gid,{name:'Mercy Ministry'}),Q(d,"DELETE FROM app_settings WHERE key='setup_token'")]);}
 else await accept(d,v,sid);return start(d,sid);
 }
 if(p==='/api/auth/login'&&req.method==='POST'){
@@ -227,7 +229,7 @@ if(req.method!=='POST')return E('Not found',404);
 let b=await read(req),group=tx(b.group_id,80);
 if(p==='/api/groups'){
 let name=tx(b.name,80),cur=tx(b.currency,3).toUpperCase(),v=b.visibility==='team'?'team':'private';if(!name||!['TND','USD','EUR','CAD','GBP'].includes(cur))return E('Invalid group');
-let gid=id();await d.batch([Q(d,'INSERT INTO groups(id,name,description,icon,color,visibility,currency,created_by) VALUES(?,?,?,?,?,?,?,?)',gid,name,tx(b.description,300),WS_ICONS.includes(b.icon)?b.icon:'layers','#164b3d',v,cur,user.id),Q(d,'INSERT INTO memberships(group_id,user_id,role) VALUES(?,?,?)',gid,user.id,'owner'),audit(d,gid,user.id,'group.created','group',gid,{name,visibility:v})]);return R({ok:true,id:gid});
+let gid=id();await d.batch([Q(d,'INSERT INTO groups(id,name,description,icon,color,visibility,currency,created_by) VALUES(?,?,?,?,?,?,?,?)',gid,name,tx(b.description,300),WS_ICONS.includes(b.icon)?b.icon:'layers','#162d4b',v,cur,user.id),Q(d,'INSERT INTO memberships(group_id,user_id,role) VALUES(?,?,?)',gid,user.id,'owner'),audit(d,gid,user.id,'group.created','group',gid,{name,visibility:v})]);return R({ok:true,id:gid});
 }
 if(p==='/api/group/update'){
 if(!await acl(d,user.id,group,'owner'))return E('Owner required',403);let name=tx(b.name,80),v=b.visibility==='team'?'team':'private';if(!name)return E('Name required');

@@ -11,6 +11,12 @@ const items = [
   ['gsc-icon-180', 'assets/apple-touch-icon.png', true],
   ['gsc-icon-192', 'assets/icon-192.png', true],
   ['gsc-icon-512', 'assets/icon-512.png', true],
+  ['brand-logo-light', 'assets/brand/logo-light.svg', false],
+  ['brand-logo-dark', 'assets/brand/logo-dark.svg', false],
+  ['brand-symbol', 'assets/brand/symbol-gold.svg', false],
+  ['brand-favicon', 'assets/brand/favicon.svg', false],
+  ['font-manrope', 'assets/fonts/manrope.woff2', true],
+  ['font-cinzel', 'assets/fonts/cinzel.woff2', true],
 ];
 const quoted = (value) => "'" + String(value).replaceAll("'", "''") + "'";
 // D1 rejects single SQL statements over ~100 KB (SQLITE_TOOBIG), and the
